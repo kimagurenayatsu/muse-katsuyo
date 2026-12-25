@@ -201,6 +201,7 @@ function useOne(id) {
     qs,
     link,
     el('section', { class: 'memo' }, el('h2', {}, 'できた頼み文'), paper),
+    el('p', { class: 'note' }, 'Museの答えは毎回少し変わります。足りない所は、そのまま伝えて直してもらってください。'),
     u.next ? el('p', { class: 'note' }, u.next) : null,
     el('div', { class: 'foot' }, btn('一覧へ', () => go('use')), copyBtn('頼み文をコピー', text, 'main blue', () => countEvent('muse-copy-' + id, 'Muse活用帳：' + u.name)))
   ];
