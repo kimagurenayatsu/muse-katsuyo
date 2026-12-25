@@ -6,6 +6,9 @@ const counted = new Set();
 function sendCount(params) {
   try {
     if (location.hostname !== 'kimagurenayatsu.github.io' || navigator.webdriver) return;
+    let off = false; // 作者の端末は数えない（AI道具箱の ?count=off で印を付ける）
+    try { off = localStorage.getItem('skipgc') === 't'; } catch (e) { /* 読めないときは、ふつうに数える */ }
+    if (off) return;
     const u = new URL(COUNT_URL);
     for (const [k, v] of Object.entries(params)) if (v) u.searchParams.set(k, v);
     u.searchParams.set('rnd', Math.random().toString(36).slice(2));
