@@ -169,6 +169,31 @@ function useList() {
       el('ul', { class: 'rows' }, USES.filter(u => u.g === g).map(u => el('li', {}, el('a', { href: '#use-' + u.id }, el('b', {}, u.name, u.first ? el('i', { class: 'first' }, '最初の1つに') : null), el('span', {}, u.desc), el('span', { class: 'marks' }, connTag(u), costTag(u))))))))
   ].flat();
 }
+// できあがった後に使う、2つ目の頼み文
+function moreBox(u) {
+  const m = u.more, key = u.id + '-' + m.id;
+  const a = ans[key] = ans[key] || Object.fromEntries(m.q.map(q => [q.k, q.o[q.d]]));
+  const paper = el('div', { class: 'long' });
+  const parts = () => {
+    const x = m.make(a), out = [[x.intro + '\n\n']];
+    x.lines.forEach(l => { out.push(['・' + l[0]]); if (l.length > 1) { out.push([l[1], 1]); out.push([l[2]]); } out.push(['\n']); });
+    out.push(['\n【進め方】\n' + x.tail.map(t => '・' + t).join('\n')]);
+    return out;
+  };
+  const chips = [];
+  const sync = () => {
+    paper.replaceChildren(...parts().map(([t, f]) => f ? el('mark', {}, t) : t));
+    chips.forEach(([b, k, o]) => b.setAttribute('aria-pressed', a[k] === o));
+  };
+  const qs = m.q.map(q => el('fieldset', {}, el('legend', {}, q.t), el('div', { class: 'chips' }, q.o.map(o => {
+    const b = el('button', { class: 'chip', type: 'button', on: { click: () => { a[q.k] = o; sync(); } } }, o);
+    chips.push([b, q.k, o]); return b;
+  }))));
+  sync();
+  return el('section', { class: 'more' }, el('h2', {}, m.name), el('p', { class: 'lead' }, m.lead), qs,
+    el('div', { class: 'memo' }, el('h2', {}, `${m.name}頼み文`), paper,
+      copyBtn(`${m.name}頼み文をコピー`, () => parts().map(x => x[0]).join(''), 'main', () => countEvent('muse-copy-' + key, 'Muse活用帳：' + u.name + '（' + m.name + '）'))));
+}
 function useOne(id) {
   const u = USES.find(x => x.id === id); if (!u) return null;
   const a = ans[id] = ans[id] || Object.fromEntries(u.q.map(q => [q.k, q.m ? q.d.map(i => q.o[i]) : q.o[q.d]]));
@@ -198,12 +223,14 @@ function useOne(id) {
     h1(u.name), el('p', { class: 'lead' }, u.desc, '。'),
     el('p', { class: 'tags' }, connTag(u), costTag(u), u.need ? el('i', { class: 'cost' }, '必要：' + u.need) : null),
     u.warn ? el('p', { class: 'warn' }, u.warn) : null,
+    u.more ? el('p', {}, el('button', { class: 'text-btn jump', type: 'button', on: { click: () => app.querySelector('.more').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }) } }, `もう作った人は「${u.more.name}」へ`)) : null,
     qs,
     link,
     el('section', { class: 'memo' }, el('h2', {}, 'できた頼み文'), paper),
     el('p', { class: 'note' }, 'Museの答えは毎回少し変わります。足りない所は、そのまま伝えて直してもらってください。'),
     u.next ? el('p', { class: 'note' }, u.next) : null,
-    el('div', { class: 'foot' }, btn('一覧へ', () => go('use')), copyBtn('頼み文をコピー', text, 'main blue', () => countEvent('muse-copy-' + id, 'Muse活用帳：' + u.name)))
+    u.more ? moreBox(u) : null,
+    el('div', { class: 'foot' }, btn('一覧へ', () => go('use')), copyBtn(u.more ? '最初の文をコピー' : '頼み文をコピー', text, 'main blue', () => countEvent('muse-copy-' + id, 'Muse活用帳：' + u.name)))
   ];
   sync();
   return res;

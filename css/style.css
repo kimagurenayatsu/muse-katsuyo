@@ -128,3 +128,6 @@ fieldset { border: 0; margin: 20px 0 0; padding: 0; } legend { font-size: 19px; 
 .link-box.must { border-color: var(--ink); background: #fff0b8; } .link-box p { display: flex; gap: 8px; align-items: center; line-height: 1.5; }
 .link-box li { padding: 6px 0 0 32px; } .link-box li a { display: inline-block; min-height: 32px; }
 .chip:has(.plug) { display: inline-flex; align-items: center; } .legend .plug { margin-right: 6px; } .tags { align-items: center; }
+
+.more { margin-top: 34px; border-top: 3px dashed var(--ink); padding-top: 22px; } .more > h2 { font-size: 24px; } .more .lead { margin-bottom: 0; }
+.jump { padding: 0; color: var(--blue); font-size: 16px; text-align: left; }
