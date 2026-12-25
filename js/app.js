@@ -151,12 +151,22 @@ function service(id) {
 }
 
 // ---- つかう
+const svcName = id => SERVICES.find(s => s.id === id).name;
+const plug = () => { const i = el('span', { class: 'plug', 'aria-hidden': 'true' }); i.innerHTML = '<svg viewBox="0 0 24 24"><path d="M8 3v5M16 3v5M5 8h14v3a7 7 0 0 1-14 0zM12 18v4"/></svg>'; return i; };
+// 一覧に出す連携の印
+function connTag(u) {
+  if (u.conn) return el('i', { class: 'conn must' }, plug(), `連携が必要：${svcName(u.conn)}`);
+  if (u.opt) return el('i', { class: 'conn maybe' }, plug(), '選び方で連携が必要');
+  return el('i', { class: 'conn none' }, '連携なしでOK');
+}
+const needs = (u, a) => [...new Set([u.conn, ...Object.values(a).flat().map(v => u.opt && u.opt[v])].filter(Boolean))];
 const costTag = u => el('i', { class: 'cost c' + ['軽い', 'ふつう', '多め'].indexOf(u.cost) }, '使う量：' + u.cost);
 function useList() {
   return [
     h1('つかう'), el('p', { class: 'lead' }, '選ぶだけで、Museに貼れる頼み文ができます。'),
+    el('p', { class: 'legend' }, plug(), 'は、GmailやGoogleドライブなどを先につなぐ必要がある印です。'),
     GROUPS.map(g => el('section', { class: 'grp' }, el('h2', { class: 'h' }, g),
-      el('ul', { class: 'rows' }, USES.filter(u => u.g === g).map(u => el('li', {}, el('a', { href: '#use-' + u.id }, el('b', {}, u.name, u.first ? el('i', { class: 'first' }, '最初の1つに') : null), el('span', {}, u.desc), costTag(u)))))))
+      el('ul', { class: 'rows' }, USES.filter(u => u.g === g).map(u => el('li', {}, el('a', { href: '#use-' + u.id }, el('b', {}, u.name, u.first ? el('i', { class: 'first' }, '最初の1つに') : null), el('span', {}, u.desc), el('span', { class: 'marks' }, connTag(u), costTag(u))))))))
   ].flat();
 }
 function useOne(id) {
@@ -172,23 +182,26 @@ function useOne(id) {
   };
   const text = () => parts().map(x => x[0]).join('').trim();
   const sync = () => {
+    const n = needs(u, a);
+    link.className = 'link-box ' + (n.length ? 'must' : 'none');
+    link.replaceChildren(...(n.length ? [el('p', {}, plug(), el('b', {}, '先に連携が必要です')), el('ul', {}, n.map(x => el('li', {}, el('a', { href: '#connect-' + x }, `${svcName(x)}の注意点`))))] : [el('p', {}, el('b', {}, '連携なしで使えます'))]));
     paper.replaceChildren(...parts().map(([t, f]) => f ? el('mark', {}, t) : t));
     qs.querySelectorAll('button[data-k]').forEach(b => { const v = a[b.dataset.k]; b.setAttribute('aria-pressed', [v].flat().includes(b.dataset.o)); });
   };
+  const link = el('div', { role: 'status' });
   const qs = el('div', { class: 'qs' }, u.q.map(q => el('fieldset', {}, el('legend', {}, q.t, q.m ? el('small', {}, 'いくつでも') : null),
     el('div', { class: 'chips' }, q.o.map(o => el('button', { class: 'chip', type: 'button', 'data-k': q.k, 'data-o': o, on: { click: () => {
       if (q.m) a[q.k] = q.o.filter(x => x === o ? !a[q.k].includes(o) : a[q.k].includes(x)); else a[q.k] = o;
       sync();
-    } } }, o))))));
-  const svc = u.link && SERVICES.find(s => s.id === u.link);
+    } } }, o, u.opt && u.opt[o] ? [plug(), el('span', { class: 'sr' }, '（連携が必要）')] : null))))));
   const res = [
     h1(u.name), el('p', { class: 'lead' }, u.desc, '。'),
-    el('p', { class: 'tags' }, costTag(u), u.need ? el('i', { class: 'cost' }, '必要：' + u.need) : null),
+    el('p', { class: 'tags' }, connTag(u), costTag(u), u.need ? el('i', { class: 'cost' }, '必要：' + u.need) : null),
     u.warn ? el('p', { class: 'warn' }, u.warn) : null,
     qs,
+    link,
     el('section', { class: 'memo' }, el('h2', {}, 'できた頼み文'), paper),
     u.next ? el('p', { class: 'note' }, u.next) : null,
-    svc ? el('p', { class: 'src' }, el('a', { href: '#connect-' + svc.id }, `${svc.name}をつなぐ前に見ておくこと`)) : null,
     el('div', { class: 'foot' }, btn('一覧へ', () => go('use')), copyBtn('頼み文をコピー', text, 'main blue', () => countEvent('muse-copy-' + id, 'Muse活用帳：' + u.name)))
   ];
   sync();
